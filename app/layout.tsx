@@ -1,31 +1,21 @@
-import type { Metadata } from "next"
-import { Inter, Playfair_Display } from "next/font/google"
-import "./globals.css"
-
-const inter = Inter({ 
-  subsets: ["latin"],
-  variable: "--font-sans",
-})
-
-const playfair = Playfair_Display({ 
-  subsets: ["latin"],
-  variable: "--font-serif",
-})
+import type { Metadata } from "next";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Luxury Living - Corretora de Imóveis de Luxo",
-  description: "Especialistas em imóveis de luxo no Rio de Janeiro. Descubra propriedades exclusivas que redefinem o conceito de luxo e sofisticação.",
-  keywords: ["imóveis de luxo", "Rio de Janeiro", "corretora", "propriedades exclusivas", "imóveis premium"],
-}
+  title: "Luxury NovaEra | Imóveis de alto padrão no Rio",
+  description:
+    "Plataforma moderna para descoberta e negociação de imóveis de luxo com curadoria, dados e atendimento premium.",
+  keywords: ["imóveis de luxo", "Rio de Janeiro", "corretora", "alto padrão", "luxury real estate"],
+};
 
 export default function RootLayout({
   children,
-}: {
-  children: React.ReactNode
-}) {
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="pt-BR">
       <body className="font-sans">{children}</body>
     </html>
-  )
+  );
 }
