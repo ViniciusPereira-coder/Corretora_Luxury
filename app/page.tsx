@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import {
   Search,
   MapPin,
@@ -14,7 +15,6 @@ import {
   Mail,
   Instagram,
   Linkedin,
-  ChevronRight,
   Play,
   Filter,
   X,
@@ -39,20 +39,27 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import InvestmentCalculator from "@/components/InvestmentCalculator";
+import PropertyModal from "@/components/PropertyModal";
+import { useFavorites } from "@/lib/useFavorites";
+
+type Currency = "BRL" | "USD" | "EUR";
 
 export default function LuxuryRealEstateLanding() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeProperty, setActiveProperty] = useState<number | null>(null);
-  const [currency, setCurrency] = useState("BRL");
-  const [priceRange, setPriceRange] = useState([0, 50000000]);
-  const [favoriteProperties, setFavoriteProperties] = useState<number[]>([]);
+  const [currency, setCurrency] = useState<Currency>("BRL");
+  const [searchLocation, setSearchLocation] = useState("");
+  const [propertyType, setPropertyType] = useState("all");
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
-  const [isClient, setIsClient] = useState(false);
-  
+  const { favorites: favoriteProperties, toggleFavorite } = useFavorites();
+  const priceRange: [number, number] = [0, 50000000];
+  const currentYear = new Date().getFullYear();
+
   const { scrollYProgress } = useScroll();
   const heroOpacity = useTransform(scrollYProgress, [0, 0.3], [1, 0]);
   const heroScale = useTransform(scrollYProgress, [0, 0.3], [1, 1.1]);
@@ -184,25 +191,21 @@ export default function LuxuryRealEstateLanding() {
   ];
 
   const formatPrice = (price: number, curr: string) => {
-    const prices = {
+    const safeCurrency: Currency =
+      curr === "USD" || curr === "EUR" ? curr : "BRL";
+    const prices: Record<Currency, number> = {
       BRL: price,
       USD: price / 5,
       EUR: price / 5.4,
     };
-    
-    const symbols = {
+
+    const symbols: Record<Currency, string> = {
       BRL: "R$",
       USD: "$",
       EUR: "€",
     };
 
-    return `${symbols[curr as keyof typeof symbols]} ${(prices[curr as keyof typeof prices] / 1000000).toFixed(2)}M`;
-  };
-
-  const toggleFavorite = (id: number) => {
-    setFavoriteProperties(prev =>
-      prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
-    );
+    return `${symbols[safeCurrency]} ${(prices[safeCurrency] / 1000000).toFixed(2)}M`;
   };
 
   const toggleAmenity = (amenity: string) => {
@@ -214,15 +217,28 @@ export default function LuxuryRealEstateLanding() {
   const filteredProperties = properties.filter(property => {
     const priceInBRL = property.price;
     const matchesPrice = priceInBRL >= priceRange[0] && priceInBRL <= priceRange[1];
-    const matchesAmenities = selectedAmenities.length === 0 || 
+    const matchesAmenities = selectedAmenities.length === 0 ||
       selectedAmenities.every(amenity => property.amenities.includes(amenity));
-    return matchesPrice && matchesAmenities;
+    const matchesLocation =
+      searchLocation.trim() === "" ||
+      property.location.toLowerCase().includes(searchLocation.trim().toLowerCase());
+    const matchesType =
+      propertyType === "all" || property.type.toLowerCase() === propertyType.toLowerCase();
+
+    return matchesPrice && matchesAmenities && matchesLocation && matchesType;
   });
+  const selectedProperty = properties.find((property) => property.id === activeProperty) ?? null;
+
+  const scrollToProperties = () => {
+    document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
-    // Smooth scroll behavior
+    const previousScrollBehavior = document.documentElement.style.scrollBehavior;
     document.documentElement.style.scrollBehavior = "smooth";
-    setIsClient(true);
+    return () => {
+      document.documentElement.style.scrollBehavior = previousScrollBehavior;
+    };
   }, []);
 
   return (
@@ -279,7 +295,9 @@ export default function LuxuryRealEstateLanding() {
 
             {/* Mobile Menu Button */}
             <button
+              type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label={isMenuOpen ? "Fechar menu principal" : "Abrir menu principal"}
               className="lg:hidden"
             >
               {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -318,9 +336,12 @@ export default function LuxuryRealEstateLanding() {
           className="absolute inset-0"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-black/60 via-black/40 to-black/60" />
-          <img
+          <Image
             src="https://placeholder-image-service.onrender.com/image/1920x1080?prompt=Luxurious modern waterfront villa with infinity pool at sunset, cinematic view, dramatic lighting, ultra-wide angle&id=f1d025b8-c95a-4326-b99a-fb6dc71a38ec&customer_id=cus_TDIdkXrkPpAPp4"
             alt="Luxurious modern waterfront villa with infinity pool at golden hour sunset, aerial cinematic view with dramatic lighting"
+            fill
+            priority
+            sizes="100vw"
             className="h-full w-full object-cover"
           />
         </motion.div>
@@ -417,6 +438,8 @@ export default function LuxuryRealEstateLanding() {
                   <MapPin className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="location"
+                    value={searchLocation}
+                    onChange={(event) => setSearchLocation(event.target.value)}
                     placeholder="Rio de Janeiro, Bairro..."
                     className="pl-10"
                   />
@@ -428,7 +451,7 @@ export default function LuxuryRealEstateLanding() {
                 <Label htmlFor="type" className="mb-2 block text-sm font-medium">
                   Tipo
                 </Label>
-                <Select>
+                <Select value={propertyType} onValueChange={setPropertyType}>
                   <SelectTrigger id="type">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
@@ -438,6 +461,7 @@ export default function LuxuryRealEstateLanding() {
                     <SelectItem value="penthouse">Penthouse</SelectItem>
                     <SelectItem value="mansion">Mansão</SelectItem>
                     <SelectItem value="apartment">Apartamento</SelectItem>
+                    <SelectItem value="house">Casa</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -461,7 +485,11 @@ export default function LuxuryRealEstateLanding() {
 
               {/* Search Button */}
               <div className="flex items-end">
-                <Button className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
+                <Button
+                  type="button"
+                  onClick={scrollToProperties}
+                  className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90"
+                >
                   <Search className="mr-2 h-4 w-4" />
                   Buscar
                 </Button>
@@ -469,33 +497,30 @@ export default function LuxuryRealEstateLanding() {
             </div>
 
             {/* Advanced Filters */}
-            <AnimatePresence>
-              {(isFilterOpen || isClient) && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="mt-6 border-t border-border pt-6"
-                >
-                  <h4 className="mb-4 text-sm font-semibold">Comodidades</h4>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                    {amenitiesList.map((amenity) => (
-                      <button
-                        key={amenity}
-                        onClick={() => toggleAmenity(amenity)}
-                        className={`rounded-lg border px-4 py-2 text-sm transition-all ${
-                          selectedAmenities.includes(amenity)
-                            ? "border-[#C9A96E] bg-[#C9A96E]/10 text-[#C9A96E]"
-                            : "border-border hover:border-[#C9A96E]/50"
-                        }`}
-                      >
-                        {amenity}
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              className={`mt-6 border-t border-border pt-6 ${isFilterOpen ? "block" : "hidden lg:block"}`}
+            >
+              <h4 className="mb-4 text-sm font-semibold">Comodidades</h4>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {amenitiesList.map((amenity) => (
+                  <button
+                    type="button"
+                    key={amenity}
+                    onClick={() => toggleAmenity(amenity)}
+                    aria-pressed={selectedAmenities.includes(amenity)}
+                    className={`rounded-lg border px-4 py-2 text-sm transition-all ${
+                      selectedAmenities.includes(amenity)
+                        ? "border-[#C9A96E] bg-[#C9A96E]/10 text-[#C9A96E]"
+                        : "border-border hover:border-[#C9A96E]/50"
+                    }`}
+                  >
+                    {amenity}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -518,155 +543,200 @@ export default function LuxuryRealEstateLanding() {
             </motion.div>
           </div>
 
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {filteredProperties.map((property, index) => (
-              <motion.div
-                key={property.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ y: -8 }}
-                className="group relative"
-              >
-                <Card className="overflow-hidden border-border/40 bg-card transition-shadow hover:shadow-2xl">
-                  {/* Property Image */}
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <img
-                      src={`https://placeholder-image-service.onrender.com/image/800x600?prompt=Luxury ${property.type} real estate interior with modern design, high-end finishes, and elegant furnishings in ${property.location}&id=f1d025b8-c95a-4326-b99a-fb6dc71a38ec&customer_id=cus_TDIdkXrkPpAPp4`}
-                      alt={`Luxury ${property.type} showcasing modern architecture and high-end interior design in ${property.location} Rio de Janeiro`}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    
-                    {/* Overlay Badges */}
-                    <div className="absolute left-4 top-4 flex gap-2">
-                      {property.featured && (
-                        <span className="rounded-full bg-gradient-to-r from-[#C9A96E] to-[#D4AF37] px-3 py-1 text-xs font-semibold text-white">
-                          Destaque
-                        </span>
-                      )}
-                      {property.virtualTour && (
-                        <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
-                          <Video className="mr-1 inline-block h-3 w-3" />
-                          Tour Virtual
-                        </span>
-                      )}
-                    </div>
+          {filteredProperties.length === 0 ? (
+            <Card className="border-dashed border-border/60 bg-card/50">
+              <CardContent className="py-12 text-center">
+                <p className="text-lg font-semibold text-foreground">Nenhuma propriedade encontrada</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Ajuste os filtros para visualizar mais resultados.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {filteredProperties.map((property, index) => (
+                <motion.div
+                  key={property.id}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.1 }}
+                  whileHover={{ y: -8 }}
+                  className="group relative"
+                >
+                  <Card className="overflow-hidden border-border/40 bg-card transition-shadow hover:shadow-2xl">
+                    {/* Property Image */}
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <Image
+                        src={`https://placeholder-image-service.onrender.com/image/800x600?prompt=Luxury ${property.type} real estate interior with modern design, high-end finishes, and elegant furnishings in ${property.location}&id=f1d025b8-c95a-4326-b99a-fb6dc71a38ec&customer_id=cus_TDIdkXrkPpAPp4`}
+                        alt={`Luxury ${property.type} showcasing modern architecture and high-end interior design in ${property.location} Rio de Janeiro`}
+                        fill
+                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      />
 
-                    {/* Action Buttons */}
-                    <div className="absolute right-4 top-4 flex flex-col gap-2">
-                      <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => toggleFavorite(property.id)}
-                        className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-colors hover:bg-white"
-                      >
-                        <Heart
-                          className={`h-5 w-5 ${
-                            favoriteProperties.includes(property.id)
-                              ? "fill-red-500 text-red-500"
-                              : "text-gray-600"
-                          }`}
-                        />
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-colors hover:bg-white"
-                      >
-                        <Share2 className="h-5 w-5 text-gray-600" />
-                      </motion.button>
-                    </div>
-                  </div>
-
-                  <CardContent className="p-6">
-                    {/* Price */}
-                    <div className="mb-4">
-                      <span className="text-3xl font-bold text-[#C9A96E]">
-                        {formatPrice(property.price, currency)}
-                      </span>
-                      <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-                        <TrendingUp className="h-4 w-4 text-green-500" />
-                        <span>ROI: {property.roi}% ao ano</span>
+                      {/* Overlay Badges */}
+                      <div className="absolute left-4 top-4 flex gap-2">
+                        {property.featured && (
+                          <span className="rounded-full bg-gradient-to-r from-[#C9A96E] to-[#D4AF37] px-3 py-1 text-xs font-semibold text-white">
+                            Destaque
+                          </span>
+                        )}
+                        {property.virtualTour && (
+                          <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                            <Video className="mr-1 inline-block h-3 w-3" />
+                            Tour Virtual
+                          </span>
+                        )}
                       </div>
-                    </div>
 
-                    {/* Title & Location */}
-                    <h3 className="mb-2 font-serif text-xl font-bold text-foreground">
-                      {property.title}
-                    </h3>
-                    <p className="mb-4 flex items-center text-sm text-muted-foreground">
-                      <MapPin className="mr-1 h-4 w-4" />
-                      {property.location}
-                    </p>
-
-                    {/* Property Stats */}
-                    <div className="mb-4 flex items-center gap-4 border-t border-border pt-4 text-sm">
-                      <div className="flex items-center gap-1">
-                        <Bed className="h-4 w-4 text-muted-foreground" />
-                        <span>{property.bedrooms}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Bath className="h-4 w-4 text-muted-foreground" />
-                        <span>{property.bathrooms}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Square className="h-4 w-4 text-muted-foreground" />
-                        <span>{property.area}m²</span>
-                      </div>
-                    </div>
-
-                    {/* Amenities */}
-                    <div className="mb-4 flex flex-wrap gap-2">
-                      {property.amenities.slice(0, 3).map((amenity) => (
-                        <span
-                          key={amenity}
-                          className="rounded-full bg-muted px-3 py-1 text-xs text-foreground"
+                      {/* Action Buttons */}
+                      <div className="absolute right-4 top-4 flex flex-col gap-2">
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => toggleFavorite(property.id)}
+                          aria-label={`Favoritar ${property.title}`}
+                          aria-pressed={favoriteProperties.includes(property.id)}
+                          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-colors hover:bg-white"
                         >
-                          {amenity}
-                        </span>
-                      ))}
-                      {property.amenities.length > 3 && (
-                        <span className="rounded-full bg-muted px-3 py-1 text-xs text-foreground">
-                          +{property.amenities.length - 3}
-                        </span>
-                      )}
+                          <Heart
+                            className={`h-5 w-5 ${
+                              favoriteProperties.includes(property.id)
+                                ? "fill-red-500 text-red-500"
+                                : "text-gray-600"
+                            }`}
+                          />
+                        </motion.button>
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => {
+                            const shareData = {
+                              title: property.title,
+                              text: `${property.title} - ${property.location}`,
+                              url: window.location.href,
+                            };
+
+                            if (navigator.share) {
+                              navigator.share(shareData).catch(() => undefined);
+                              return;
+                            }
+
+                            navigator.clipboard
+                              ?.writeText(`${property.title} - ${window.location.href}`)
+                              .catch(() => undefined);
+                          }}
+                          aria-label={`Compartilhar ${property.title}`}
+                          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-colors hover:bg-white"
+                        >
+                          <Share2 className="h-5 w-5 text-gray-600" />
+                        </motion.button>
+                      </div>
                     </div>
 
-                    {/* CTA Buttons */}
-                    <div className="flex gap-2">
-                      <Button className="flex-1 bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
-                        <Eye className="mr-2 h-4 w-4" />
-                        Ver Detalhes
-                      </Button>
-                      {property.tour360 && (
-                        <Button variant="outline" className="border-[#C9A96E] text-[#C9A96E]">
-                          <Camera className="h-4 w-4" />
+                    <CardContent className="p-6">
+                      {/* Price */}
+                      <div className="mb-4">
+                        <span className="text-3xl font-bold text-[#C9A96E]">
+                          {formatPrice(property.price, currency)}
+                        </span>
+                        <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+                          <TrendingUp className="h-4 w-4 text-green-500" />
+                          <span>ROI: {property.roi}% ao ano</span>
+                        </div>
+                      </div>
+
+                      {/* Title & Location */}
+                      <h3 className="mb-2 font-serif text-xl font-bold text-foreground">
+                        {property.title}
+                      </h3>
+                      <p className="mb-4 flex items-center text-sm text-muted-foreground">
+                        <MapPin className="mr-1 h-4 w-4" />
+                        {property.location}
+                      </p>
+
+                      {/* Property Stats */}
+                      <div className="mb-4 flex items-center gap-4 border-t border-border pt-4 text-sm">
+                        <div className="flex items-center gap-1">
+                          <Bed className="h-4 w-4 text-muted-foreground" />
+                          <span>{property.bedrooms}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Bath className="h-4 w-4 text-muted-foreground" />
+                          <span>{property.bathrooms}</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Square className="h-4 w-4 text-muted-foreground" />
+                          <span>{property.area}m²</span>
+                        </div>
+                      </div>
+
+                      {/* Amenities */}
+                      <div className="mb-4 flex flex-wrap gap-2">
+                        {property.amenities.slice(0, 3).map((amenity) => (
+                          <span
+                            key={amenity}
+                            className="rounded-full bg-muted px-3 py-1 text-xs text-foreground"
+                          >
+                            {amenity}
+                          </span>
+                        ))}
+                        {property.amenities.length > 3 && (
+                          <span className="rounded-full bg-muted px-3 py-1 text-xs text-foreground">
+                            +{property.amenities.length - 3}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* CTA Buttons */}
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          onClick={() => setActiveProperty(property.id)}
+                          className="flex-1 bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90"
+                        >
+                          <Eye className="mr-2 h-4 w-4" />
+                          Ver Detalhes
                         </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
+                        {property.tour360 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            aria-label={`Abrir tour 360 de ${property.title}`}
+                            className="border-[#C9A96E] text-[#C9A96E]"
+                          >
+                            <Camera className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          )}
 
-          {/* Load More Button */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="mt-12 text-center"
-          >
-            <Button
-              variant="outline"
-              size="lg"
-              className="border-[#C9A96E] text-[#C9A96E] hover:bg-[#C9A96E] hover:text-white"
+          {filteredProperties.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              className="mt-12 text-center"
             >
-              Ver Mais Propriedades
-              <ChevronDown className="ml-2 h-5 w-5" />
-            </Button>
-          </motion.div>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="border-[#C9A96E] text-[#C9A96E] hover:bg-[#C9A96E] hover:text-white"
+              >
+                Ver Mais Propriedades
+                <ChevronDown className="ml-2 h-5 w-5" />
+              </Button>
+            </motion.div>
+          )}
         </div>
       </section>
 
@@ -738,6 +808,52 @@ export default function LuxuryRealEstateLanding() {
         </div>
       </section>
 
+      {/* About Section */}
+      <section id="about" className="py-20">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-12 text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <h2 className="mb-4 font-serif text-4xl font-bold text-foreground sm:text-5xl">
+                Sobre a Luxury Living
+              </h2>
+              <p className="mx-auto max-w-3xl text-lg text-muted-foreground">
+                Atuamos no mercado de alto padrão com curadoria rigorosa, atendimento consultivo e foco total na segurança do investimento.
+              </p>
+            </motion.div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[
+              { icon: Building2, value: "15+", label: "Anos de Mercado" },
+              { icon: Home, value: "350+", label: "Negócios Fechados" },
+              { icon: Award, value: "98%", label: "Clientes Satisfeitos" },
+            ].map((item, index) => (
+              <motion.div
+                key={item.label}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <Card className="border-border/40 bg-card">
+                  <CardContent className="p-6 text-center">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white">
+                      <item.icon className="h-6 w-6" />
+                    </div>
+                    <div className="text-3xl font-bold text-foreground">{item.value}</div>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.label}</p>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Investment Calculator Section */}
       <section className="py-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
@@ -751,59 +867,7 @@ export default function LuxuryRealEstateLanding() {
               <h2 className="mb-6 font-serif text-3xl font-bold text-foreground">
                 Calculadora de Investimento
               </h2>
-              <Card className="border-border/40 bg-card">
-                <CardContent className="p-6">
-                  <div className="space-y-6">
-                    <div>
-                      <Label htmlFor="invest-amount">Valor do Imóvel</Label>
-                      <Input
-                        id="invest-amount"
-                        type="text"
-                        placeholder="R$ 15.000.000"
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="down-payment">Entrada (%)</Label>
-                      <Input
-                        id="down-payment"
-                        type="number"
-                        placeholder="30"
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="years">Prazo (anos)</Label>
-                      <Input
-                        id="years"
-                        type="number"
-                        placeholder="20"
-                        className="mt-2"
-                      />
-                    </div>
-                    <Button className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
-                      <TrendingUp className="mr-2 h-4 w-4" />
-                      Calcular Investimento
-                    </Button>
-                  </div>
-
-                  {/* Results Preview */}
-                  <div className="mt-6 space-y-3 border-t border-border pt-6">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Parcela Mensal</span>
-                      <span className="font-semibold">R$ 85.000</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Valorização Estimada</span>
-                      <span className="font-semibold text-green-500">+12.5% ao ano</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">ROI em 5 anos</span>
-                      <span className="font-semibold text-green-500">+78%</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <InvestmentCalculator />
             </motion.div>
 
             {/* Why Invest */}
@@ -936,9 +1000,11 @@ export default function LuxuryRealEstateLanding() {
       {/* CTA Section */}
       <section className="relative overflow-hidden py-20">
         <div className="absolute inset-0">
-          <img
+          <Image
             src="https://placeholder-image-service.onrender.com/image/1920x600?prompt=Luxury Rio de Janeiro skyline at dusk with Sugarloaf Mountain and Christ the Redeemer, panoramic cityscape view&id=f1d025b8-c95a-4326-b99a-fb6dc71a38ec&customer_id=cus_TDIdkXrkPpAPp4"
             alt="Panoramic view of Rio de Janeiro luxury skyline at golden hour with Sugarloaf Mountain and Christ the Redeemer statue"
+            fill
+            sizes="100vw"
             className="h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/60" />
@@ -996,13 +1062,13 @@ export default function LuxuryRealEstateLanding() {
                 Especialistas em imóveis de luxo no Rio de Janeiro desde 2010. Excelência, confiança e resultados extraordinários.
               </p>
               <div className="flex space-x-3">
-                <a href="#" className="text-muted-foreground transition-colors hover:text-[#C9A96E]">
+                <a href="#" aria-label="Instagram Luxury Living" className="text-muted-foreground transition-colors hover:text-[#C9A96E]">
                   <Instagram className="h-5 w-5" />
                 </a>
-                <a href="#" className="text-muted-foreground transition-colors hover:text-[#C9A96E]">
+                <a href="#" aria-label="LinkedIn Luxury Living" className="text-muted-foreground transition-colors hover:text-[#C9A96E]">
                   <Linkedin className="h-5 w-5" />
                 </a>
-                <a href="#" className="text-muted-foreground transition-colors hover:text-[#C9A96E]">
+                <a href="#" aria-label="Website Luxury Living" className="text-muted-foreground transition-colors hover:text-[#C9A96E]">
                   <Globe className="h-5 w-5" />
                 </a>
               </div>
@@ -1056,7 +1122,7 @@ export default function LuxuryRealEstateLanding() {
 
           <div className="mt-12 flex flex-col items-center justify-between border-t border-border pt-8 sm:flex-row">
             <p className="text-sm text-muted-foreground">
-              © 2025 Luxury Living. Todos os direitos reservados.
+              © {currentYear} Luxury Living. Todos os direitos reservados.
             </p>
             <div className="mt-4 flex space-x-6 sm:mt-0">
               <a href="#" className="text-sm text-muted-foreground transition-colors hover:text-[#C9A96E]">
@@ -1073,11 +1139,26 @@ export default function LuxuryRealEstateLanding() {
         </div>
       </footer>
 
+      <PropertyModal
+        property={selectedProperty}
+        isOpen={selectedProperty !== null}
+        onClose={() => setActiveProperty(null)}
+        currency={currency}
+        formatPrice={formatPrice}
+        isFavorite={selectedProperty ? favoriteProperties.includes(selectedProperty.id) : false}
+        onToggleFavorite={() => {
+          if (selectedProperty) {
+            toggleFavorite(selectedProperty.id);
+          }
+        }}
+      />
+
       {/* Floating WhatsApp Button */}
       <motion.a
         href="https://wa.me/5521999999999"
         target="_blank"
         rel="noopener noreferrer"
+        aria-label="Conversar no WhatsApp"
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         whileHover={{ scale: 1.1 }}

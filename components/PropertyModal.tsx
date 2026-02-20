@@ -1,10 +1,10 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, MapPin, Bed, Bath, Square, Calendar, TrendingUp, Heart, Share2, Phone, Mail } from "lucide-react";
+import Image from "next/image";
+import { X, MapPin, Bed, Bath, Square, Calendar, TrendingUp, Heart, Share2, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import Image from "next/image";
 
 interface Property {
   id: number;
@@ -67,7 +67,9 @@ export default function PropertyModal({
             <div className="relative">
               {/* Close Button */}
               <button
+                type="button"
                 onClick={onClose}
+                aria-label="Fechar detalhes da propriedade"
                 className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-colors hover:bg-white"
               >
                 <X className="h-5 w-5" />
@@ -75,9 +77,11 @@ export default function PropertyModal({
 
               {/* Image Gallery */}
               <div className="relative h-[300px] md:h-[400px]">
-                <img
+                <Image
                   src={`https://placeholder-image-service.onrender.com/image/1200x600?prompt=Luxury ${property.type} real estate ${property.location}&id=f1d025b8-c95a-4326-b99a-fb6dc71a38ec&customer_id=cus_TDIdkXrkPpAPp4`}
                   alt={property.title}
+                  fill
+                  sizes="100vw"
                   className="h-full w-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
@@ -110,14 +114,38 @@ export default function PropertyModal({
                       </div>
                       <div className="flex gap-2">
                         <Button
+                          type="button"
                           variant="outline"
                           size="icon"
                           onClick={onToggleFavorite}
+                          aria-label={`Favoritar ${property.title}`}
+                          aria-pressed={isFavorite}
                           className={isFavorite ? "border-red-500 text-red-500" : ""}
                         >
                           <Heart className={`h-5 w-5 ${isFavorite ? "fill-red-500" : ""}`} />
                         </Button>
-                        <Button variant="outline" size="icon">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label={`Compartilhar ${property.title}`}
+                          onClick={() => {
+                            const shareData = {
+                              title: property.title,
+                              text: `${property.title} - ${property.location}`,
+                              url: window.location.href,
+                            };
+
+                            if (navigator.share) {
+                              navigator.share(shareData).catch(() => undefined);
+                              return;
+                            }
+
+                            navigator.clipboard
+                              ?.writeText(`${property.title} - ${window.location.href}`)
+                              .catch(() => undefined);
+                          }}
+                        >
                           <Share2 className="h-5 w-5" />
                         </Button>
                       </div>
@@ -181,7 +209,12 @@ export default function PropertyModal({
                     <Card className="sticky top-4">
                       <CardContent className="p-6">
                         <h3 className="mb-4 text-xl font-bold">Agende uma Visita</h3>
-                        <form className="space-y-4">
+                        <form
+                          className="space-y-4"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                          }}
+                        >
                           <div>
                             <input
                               type="text"
@@ -210,11 +243,11 @@ export default function PropertyModal({
                               className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#C9A96E] focus:outline-none"
                             />
                           </div>
-                          <Button className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
+                          <Button type="submit" className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
                             <Calendar className="mr-2 h-4 w-4" />
                             Agendar Visita
                           </Button>
-                          <Button variant="outline" className="w-full">
+                          <Button type="button" variant="outline" className="w-full">
                             <Phone className="mr-2 h-4 w-4" />
                             Ligar Agora
                           </Button>
