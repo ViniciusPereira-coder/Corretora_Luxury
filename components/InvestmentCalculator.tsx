@@ -106,7 +106,7 @@ export default function InvestmentCalculator() {
               <span className="w-16 text-right font-semibold">{years} anos</span>
             </div>
           </div>
-          <Button className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
+          <Button className="w-full bg-gradient-to-r from-[#2f2c79] to-[#3a368f] text-white hover:opacity-90">
             <TrendingUp className="mr-2 h-4 w-4" />
             Calcular Investimento
           </Button>
@@ -124,7 +124,7 @@ export default function InvestmentCalculator() {
           </div>
           <div className="flex justify-between">
             <span className="text-sm text-muted-foreground">Parcela Mensal</span>
-            <span className="font-semibold text-[#C9A96E]">{formatCurrency(results.monthlyPayment)}</span>
+            <span className="font-semibold text-[#2f2c79]">{formatCurrency(results.monthlyPayment)}</span>
           </div>
           <div className="flex justify-between border-t border-border pt-3">
             <span className="text-sm text-muted-foreground">Valorização em 5 anos</span>

@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, MapPin, Bed, Bath, Square, Calendar, TrendingUp, Heart, Share2, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import Image from "next/image";
 
 interface Property {
   id: number;
@@ -76,7 +75,7 @@ export default function PropertyModal({
               {/* Image Gallery */}
               <div className="relative h-[300px] md:h-[400px]">
                 <img
-                  src={`https://placeholder-image-service.onrender.com/image/1200x600?prompt=Luxury ${property.type} real estate ${property.location}&id=f1d025b8-c95a-4326-b99a-fb6dc71a38ec&customer_id=cus_TDIdkXrkPpAPp4`}
+                  src={property.images?.[0] ?? "https://images.unsplash.com/photo-1600585153490-76fb20a32601?auto=format&fit=crop&w=1600&q=80"}
                   alt={property.title}
                   className="h-full w-full object-cover"
                 />
@@ -100,7 +99,7 @@ export default function PropertyModal({
                     {/* Price and Actions */}
                     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <div className="text-4xl font-bold text-[#C9A96E]">
+                        <div className="text-4xl font-bold text-[#e8c39e]">
                           {formatPrice(property.price, currency)}
                         </div>
                         <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
@@ -127,7 +126,7 @@ export default function PropertyModal({
                     <div className="mb-6 grid grid-cols-3 gap-4">
                       <Card>
                         <CardContent className="flex items-center gap-3 p-4">
-                          <Bed className="h-8 w-8 text-[#C9A96E]" />
+                          <Bed className="h-8 w-8 text-[#e8c39e]" />
                           <div>
                             <div className="text-2xl font-bold">{property.bedrooms}</div>
                             <div className="text-sm text-muted-foreground">Quartos</div>
@@ -136,7 +135,7 @@ export default function PropertyModal({
                       </Card>
                       <Card>
                         <CardContent className="flex items-center gap-3 p-4">
-                          <Bath className="h-8 w-8 text-[#C9A96E]" />
+                          <Bath className="h-8 w-8 text-[#e8c39e]" />
                           <div>
                             <div className="text-2xl font-bold">{property.bathrooms}</div>
                             <div className="text-sm text-muted-foreground">Banheiros</div>
@@ -145,7 +144,7 @@ export default function PropertyModal({
                       </Card>
                       <Card>
                         <CardContent className="flex items-center gap-3 p-4">
-                          <Square className="h-8 w-8 text-[#C9A96E]" />
+                          <Square className="h-8 w-8 text-[#e8c39e]" />
                           <div>
                             <div className="text-2xl font-bold">{property.area}</div>
                             <div className="text-sm text-muted-foreground">m²</div>
@@ -167,7 +166,7 @@ export default function PropertyModal({
                         {property.amenities.map((amenity) => (
                           <span
                             key={amenity}
-                            className="rounded-full border border-[#C9A96E] bg-[#C9A96E]/10 px-4 py-2 text-sm text-[#C9A96E]"
+                            className="rounded-full border border-[#e8c39e] bg-[#e8c39e]/10 px-4 py-2 text-sm text-[#e8c39e]"
                           >
                             {amenity}
                           </span>
@@ -186,31 +185,31 @@ export default function PropertyModal({
                             <input
                               type="text"
                               placeholder="Seu Nome"
-                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#C9A96E] focus:outline-none"
+                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#e8c39e] focus:outline-none"
                             />
                           </div>
                           <div>
                             <input
                               type="email"
                               placeholder="Seu E-mail"
-                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#C9A96E] focus:outline-none"
+                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#e8c39e] focus:outline-none"
                             />
                           </div>
                           <div>
                             <input
                               type="tel"
                               placeholder="Seu Telefone"
-                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#C9A96E] focus:outline-none"
+                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#e8c39e] focus:outline-none"
                             />
                           </div>
                           <div>
                             <textarea
                               placeholder="Mensagem (opcional)"
                               rows={3}
-                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#C9A96E] focus:outline-none"
+                              className="w-full rounded-lg border border-border bg-background px-4 py-2 focus:border-[#e8c39e] focus:outline-none"
                             />
                           </div>
-                          <Button className="w-full bg-gradient-to-r from-[#C9A96E] to-[#8B7355] text-white hover:opacity-90">
+                          <Button className="w-full bg-gradient-to-r from-[#e8c39e] to-[#2f2c79] text-white hover:opacity-90">
                             <Calendar className="mr-2 h-4 w-4" />
                             Agendar Visita
                           </Button>
