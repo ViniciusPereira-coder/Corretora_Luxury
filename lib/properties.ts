@@ -100,7 +100,7 @@ export const properties: Property[] = [
     virtualTour: true,
     tour360: true,
     roi: 12.9,
-    image: "https://images.unsplash.com/photo-1600607687644-c7f34b5063ec?auto=format&fit=crop&w=1600&q=80",
+    image: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1800&q=80",
   },
   {
     id: 5,
