@@ -14,19 +14,32 @@ export default function InvestmentCalculator() {
   const [interestRate] = useState<number>(10); // Taxa de juros anual fixa
 
   const calculateInvestment = () => {
-    const value = parseFloat(propertyValue) || 0;
-    const down = parseFloat(downPayment) || 0;
-    const period = parseFloat(years) || 1;
+    const value = Math.max(parseFloat(propertyValue) || 0, 0);
+    const down = Math.min(Math.max(parseFloat(downPayment) || 0, 0), 100);
+    const period = Math.max(parseFloat(years) || 1, 1);
+
+    if (value === 0) {
+      return {
+        monthlyPayment: "0",
+        downPaymentAmount: "0",
+        loanAmount: "0",
+        appreciation: "0",
+        roi: "0",
+        futureValue: "0",
+      };
+    }
 
     const downPaymentAmount = (value * down) / 100;
     const loanAmount = value - downPaymentAmount;
-    
+
     // Cálculo da parcela usando Price (Sistema Francês)
     const monthlyRate = interestRate / 100 / 12;
     const numberOfPayments = period * 12;
-    
-    const monthlyPayment = loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments)) / 
-                          (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
+    const monthlyPayment =
+      monthlyRate === 0
+        ? loanAmount / numberOfPayments
+        : (loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments))) /
+          (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
 
     // Valorização estimada (12.5% ao ano)
     const appreciationRate = 0.125;
@@ -34,8 +47,8 @@ export default function InvestmentCalculator() {
     const appreciation = ((futureValue - value) / value) * 100;
 
     // ROI em 5 anos
-    const totalInvested = downPaymentAmount + (monthlyPayment * 60); // 5 anos
-    const roi = ((futureValue - totalInvested) / totalInvested) * 100;
+    const totalInvested = downPaymentAmount + (monthlyPayment * Math.min(60, numberOfPayments));
+    const roi = totalInvested > 0 ? ((futureValue - totalInvested) / totalInvested) * 100 : 0;
 
     return {
       monthlyPayment: monthlyPayment.toFixed(2),
@@ -51,6 +64,10 @@ export default function InvestmentCalculator() {
 
   const formatCurrency = (value: string) => {
     const num = parseFloat(value);
+    if (!Number.isFinite(num)) {
+      return "R$ 0";
+    }
+
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL',

@@ -8,21 +8,30 @@ export function useFavorites() {
 
   // Carregar favoritos do localStorage ao montar
   useEffect(() => {
-    const stored = localStorage.getItem("luxury-favorites");
-    if (stored) {
-      try {
-        setFavorites(JSON.parse(stored));
-      } catch (error) {
-        console.error("Erro ao carregar favoritos:", error);
+    try {
+      const stored = localStorage.getItem("luxury-favorites");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          const sanitized = parsed.filter((id): id is number => Number.isInteger(id));
+          setFavorites(sanitized);
+        }
       }
+    } catch {
+      localStorage.removeItem("luxury-favorites");
+    } finally {
+      setIsLoaded(true);
     }
-    setIsLoaded(true);
   }, []);
 
   // Salvar favoritos no localStorage sempre que mudar
   useEffect(() => {
     if (isLoaded) {
-      localStorage.setItem("luxury-favorites", JSON.stringify(favorites));
+      try {
+        localStorage.setItem("luxury-favorites", JSON.stringify(favorites));
+      } catch {
+        // Ignora falhas de armazenamento (modo privado, quota excedida, etc.)
+      }
     }
   }, [favorites, isLoaded]);
 
